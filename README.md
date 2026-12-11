@@ -6,7 +6,7 @@
   <img src="docs/screenshot.jpg" alt="OutfitBuddy running: camera preview with a speaking indicator on the left, Style Chat transcript on the right" width="820">
 </p>
 
-> **Walkthrough clip:** [`docs/walkthrough.mp4`](docs/walkthrough.mp4) (screenshot + architecture, ~15 s). It is a captioned clip made from the screenshot and diagram in this repo, not a live recording of a session.
+> **Walkthrough clip:** [`docs/walkthrough.mp4`](docs/walkthrough.mp4) (~56 s). An animated explainer (1080p) built from this repo's code, real UI screenshots and documented results. It is not a live recording of a session.
 
 ## What it does
 
