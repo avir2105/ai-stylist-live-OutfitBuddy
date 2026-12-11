@@ -1,127 +1,64 @@
-# OutfitBuddy - Your AI Fashion Assistant
+# OutfitBuddy
 
-![OutfitBuddy Interface](screenshot.png)
+**A live video + voice fashion assistant.** Point your camera at your outfit, talk to it, and it answers out loud (with a running transcript) like a stylist on a video call. Built on Gemini 2.0 Flash's real-time multimodal API.
 
-OutfitBuddy is an innovative AI-powered fashion assistant that provides personalized style advice through interactive video chat. Using advanced computer vision and natural language processing, OutfitBuddy can see and analyze your outfits in real-time to offer tailored fashion recommendations.
+<p align="center">
+  <img src="docs/screenshot.jpg" alt="OutfitBuddy running: camera preview with a speaking indicator on the left, Style Chat transcript on the right" width="820">
+</p>
 
-## ✨ Features
+> **Walkthrough clip:** [`docs/walkthrough.mp4`](docs/walkthrough.mp4) (screenshot + architecture, ~15 s). It is a captioned clip made from the screenshot and diagram in this repo, not a live recording of a session.
 
-- **Real-time Video Chat**: Interactive video communication with your AI fashion assistant
-- **Live Style Analysis**: AI can see and analyze your current outfit in real-time
-- **Personalized Recommendations**: Get customized fashion advice based on your style preferences
-- **Occasion-based Styling**: Receive outfit suggestions for specific events or occasions
-- **Interactive Chat Interface**: Seamless conversation flow with your AI stylist
-- **Voice & Video Support**: Multi-modal interaction for a natural experience
+## What it does
 
-## 🚀 Getting Started
+- Streams **camera frames and microphone audio** to Gemini over a single WebSocket.
+- Plays the model's **voice reply** (PCM audio) and shows a **transcript** in the Style Chat panel.
+- A system prompt (`system-prompt.md`, `app/config/prompts.ts`) makes the model act as a friendly stylist: it asks about the occasion and time of day, then comments on colour, fit and accessories.
+- Speaking indicator and audio-level bar so you can tell when the assistant is talking.
 
-### Prerequisites
+## Architecture
 
-- Node.js 18+ 
-- npm or yarn
-- Webcam and microphone for video chat functionality
+<p align="center"><img src="docs/architecture.jpg" alt="Architecture diagram: browser captures video and audio, CameraPreview and AudioWorklet feed GeminiWebSocket service, replies go to an audio output manager and chat UI, with a Gemini transcription step" width="820"></p>
 
-### Installation
+| Piece | File | Role |
+|---|---|---|
+| Camera / mic capture | `app/components/CameraPreview.tsx` | `getUserMedia`, sends frames as base64 JPEG |
+| Audio capture | `public/worklets/audio-processor.js` | `AudioWorklet` that emits PCM chunks |
+| Realtime session | `app/services/geminiWebSocket.ts` | WebSocket to `models/gemini-2.0-flash-exp`, voice `Charon`, queues audio playback |
+| Transcription | `app/services/transcriptionService.ts` | WAV → Gemini (`gemini-1.5-pro` in code; the diagram labels it Flash-Lite) → text for the chat panel |
+| Audio helpers | `app/utils/audioUtils.ts` | PCM / WAV conversion |
+| UI | `app/components/*`, `components/ui/*` | Next.js App Router, Tailwind, shadcn/ui (Radix) |
 
-1. Clone the repository
+## Tech stack
+
+Next.js 15 · React 19 · TypeScript · Tailwind CSS · shadcn/ui + Radix · Gemini 2.0 Flash (Multimodal Live API) · Web Audio API / AudioWorklet · WebSocket
+
+## Run it locally
+
+You need Node.js 18+, a webcam, a microphone and a **Google AI Studio API key**.
+
 ```bash
-git clone https://github.com/yourusername/gemini-videochat.git
-cd gemini-nextjs
-```
-
-2. Install dependencies
-```bash
+git clone https://github.com/avir2105/OutfitBuddy.git
+cd OutfitBuddy
 npm install
-# or
-yarn install
-```
-
-3. Set up environment variables
-```bash
-cp .env.example .env.local
-```
-
-Add your API keys to `.env.local`:
-```env
-NEXT_PUBLIC_GEMINI_API_KEY=your_gemini_api_key
-# Add other required environment variables
-```
-
-4. Run the development server
-```bash
+echo "NEXT_PUBLIC_GEMINI_API_KEY=your_key_here" > .env.local
 npm run dev
-# or
-yarn dev
 ```
 
-5. Open [http://localhost:3000](http://localhost:3000) in your browser
+Open <http://localhost:3000>, allow camera and microphone access, and start talking.
 
-## 🎯 How It Works
+> **Security note.** The key is read from a `NEXT_PUBLIC_` variable, so it is shipped to the browser. That is fine for a local demo with your own key; do **not** deploy it publicly with a key you care about. For a public deployment, mint short-lived tokens from a small server route instead.
 
-1. **Start a Session**: Click to begin your style consultation
-2. **Enable Camera**: Allow OutfitBuddy to see your current outfit
-3. **Chat Naturally**: Ask questions about your style, upcoming events, or fashion advice
-4. **Get Recommendations**: Receive personalized suggestions based on what you're wearing
-5. **Real-time Analysis**: OutfitBuddy continuously analyzes your appearance for better advice
+## Known limitations
 
-## 💡 Usage Examples
+- Uses the experimental `gemini-2.0-flash-exp` model name; Google may retire or rename it, in which case update `MODEL` in `app/services/geminiWebSocket.ts`.
+- No conversation history is stored between sessions.
+- No automated tests yet. `CameraPreview.old.tsx` / `CameraPreview.new.tsx` are earlier iterations kept for reference.
+- Mobile layout stacks video above chat but has not been tuned on real devices.
 
-- "What's the occasion you're dressing for?"
-- "Is it a daytime or nighttime event?"
-- "How does this outfit look for a business meeting?"
-- "Can you suggest accessories for this look?"
-- "What colors would work better with this outfit?"
+## Ideas for next steps
 
-## 🛠️ Tech Stack
+Style history and outfit cataloguing, seasonal trend awareness, shopping suggestions for wardrobe gaps, multi-language support. More background in [`Project.md`](Project.md).
 
-- **Frontend**: Next.js, React, TypeScript
-- **AI Integration**: Google Gemini API
-- **Styling**: Tailwind CSS
-- **Video/Audio**: WebRTC, MediaDevices API
-- **Real-time Communication**: WebSockets
+## Author
 
-## 📁 Project Structure
-
-```
-gemini-nextjs/
-├── components/          # React components
-├── pages/              # Next.js pages
-├── styles/             # CSS and styling files
-├── utils/              # Utility functions
-├── public/             # Static assets
-├── types/              # TypeScript type definitions
-└── README.md           # Project documentation
-```
-
-## 🔧 Configuration
-
-### Camera and Microphone Setup
-
-Ensure your browser has permission to access:
-- Camera (for outfit analysis)
-- Microphone (for voice interaction)
-
-### API Configuration
-
-Configure your Gemini API settings in the environment variables for optimal performance.
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-
-
-## 🙋‍♀️ Support
-
-If you have any questions or need support, feel free to:
-- Open an issue in this repository
-- Contact the development team
-- Check out our documentation
-
----
-
-**Ready to look amazing?** Start your style journey with OutfitBuddy today! 👗✨
+Avinash Rajput · [GitHub](https://github.com/avir2105) · [LinkedIn](https://www.linkedin.com/in/avinashsinghrajput21052003)
